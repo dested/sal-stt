@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
- * sal-stt fetch <model> <dir>   download and unpack a model into <dir>/<model>/ (no-op when it's there and whole)
- * sal-stt check <model> <dir>   say whether it's there and whole
+ * sal-stt fetch <model> <dir>   download a model into <dir>/<model>/, checked by sha256 (no-op when it's there and whole)
+ * sal-stt check <model> <dir>   say whether it's there and whole (file sizes)
  */
 import { MODELS, isModelId } from "../src/models.ts"
 import { checkModel, fetchModel } from "../src/node/fetch.ts"

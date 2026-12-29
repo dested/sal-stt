@@ -29,13 +29,18 @@ await stt.close()
 
 ## Models
 
-`<modelDir>/<model id>/` holds the official sherpa-onnx release files (`encoder.int8.onnx`, `decoder.int8.onnx`,
+`<modelDir>/<model id>/` holds sherpa-onnx's own export (`encoder.int8.onnx`, `decoder.int8.onnx`,
 `joiner.int8.onnx`, `tokens.txt`) plus `bpe.vocab`, which `createStt` derives from `tokens.txt` on first load (the
-archive has no SentencePiece vocab, and sherpa-onnx needs one to turn hotword text into tokens).
+export has no SentencePiece vocab, and sherpa-onnx needs one to turn hotword text into tokens).
 
-- `bun bin/sal-stt.ts fetch parakeet-tdt-0.6b-v3 <dir>`: download (~487 MB tar.bz2 from the k2-fsa
-  `asr-models` release), unpack with tar (Windows' own bsdtar reads bzip2), check every file's exact size. A no-op
-  when the files are there and whole. `check <model> <dir>` only reports.
+- `bun bin/sal-stt.ts fetch parakeet-tdt-0.6b-v3 <dir>`: download the four files (~670 MB) from one pinned
+  Hugging Face revision, check each one's size and sha256, and only then replace the model's folder. A no-op when the
+  files are there with the right sizes. `check <model> <dir>` only reports, by size.
+- The pin is `csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8` at `2bda32e` (2025-08-16), the same bytes the
+  GitHub release archive held until upstream replaced it on 2026-12-25. Never point the catalog at that archive or at
+  a branch. The replacement archive keeps the encoder's weights in a separate `encoder.int8.weights`, which the catalog and
+  `checkModel` don't know about, and its decoder and joiner differ too (the joiner at the same size). Moving to it is a
+  new model to try on real clips, not a new size to accept.
 - Models are never committed. Iris keeps hers in `G:\code\sal-agent\models\` (gitignored there).
 
 ## Map
@@ -43,13 +48,14 @@ archive has no SentencePiece vocab, and sherpa-onnx needs one to turn hotword te
 ```
 src/index.ts          the shared contract (platform-neutral): SttEngine, TranscribeOptions, Transcript, MODELS, PCM helpers
 src/pcm.ts            Pcm (Int16Array | Float32Array), pcm16FromBytes, toFloat32
-src/models.ts         model catalog: archive URL, folder, file names + exact sizes
+src/models.ts         model catalog: pinned revision, file names + exact sizes + sha256
 src/node/index.ts     createStt (sal-stt/node): config, hotword string, bpe.vocab, the call queue
 src/node/sherpa.ts    the one typed boundary over sherpa-onnx-node (shape-checked at load; no any)
-src/node/fetch.ts     fetchModel / checkModel / modelPath
+src/node/fetch.ts     fetchModel / checkModel / modelPath (fetchSpec: the same for any spec, for tests)
 bin/sal-stt.ts        CLI: fetch | check
 scripts/bench.ts      speed + RSS per thread count on real clips
 test/core.test.ts     PCM helpers; the core entry imports nothing platform-specific
+test/fetch.test.ts    fetch against a local server: wrong content, short, 404 are refused and leave the old files
 test/node.test.ts     node backend; the real-model test runs when SAL_STT_MODEL_DIR is set
 dist/                 tsc output for plain Node (`bun run build`; gitignored)
 ```
